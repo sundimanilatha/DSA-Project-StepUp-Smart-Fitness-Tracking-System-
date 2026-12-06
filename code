@@ -1,0 +1,474 @@
+import java.util.Scanner;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Stack;
+class StepUp {
+    static Scanner sc = new Scanner(System.in);
+    static String[] days = {
+        "Monday", "Tuesday", "Wednesday", "Thursday",
+        "Friday", "Saturday", "Sunday"
+    };
+    static int[] steps = new int[7];
+    static int[] water = new int[7];
+    static int[] sleep = new int[7];
+    static int[] workoutCalories = new int[50];
+    static String[] workoutTypes = new String[50];
+    static int workoutCount = 0;
+    static int goal = 8000;
+    static int[] prefix = new int[8];
+    // Stack to undo the last activity entry
+    static Stack<int[]> history = new Stack<>();
+    public static void main(String[] args) {
+        int choice;
+        do {
+            System.out.println("\n========== STEPUP ==========");
+            System.out.println("SMART FITNESS TRACKING SYSTEM");
+            System.out.println("1. Log Daily Activity");
+            System.out.println("2. View Weekly Dashboard");
+            System.out.println("3. Add Workout");
+            System.out.println("4. Workout Summary");
+            System.out.println("5. Weekly Progress Report");
+            System.out.println("6. Find Steps Between Days");
+            System.out.println("7. Find Two Workouts for Calorie Target");
+            System.out.println("8. Find Best 7-Day Step Total");
+            System.out.println("9. Search for a Day");
+            System.out.println("10. Rank Days Using Merge Sort");
+            System.out.println("11. Find Workout Combinations");
+            System.out.println("12. Count Combinations Using Memoisation");
+            System.out.println("13. Undo Last Daily Entry");
+            System.out.println("14. Exit");
+            System.out.print("Enter your choice: ");
+            choice = sc.nextInt();
+            switch (choice) {
+                case 1:
+                    logActivity();
+                    break;
+                case 2:
+                    displayDashboard();
+                    break;
+                case 3:
+                    addWorkout();
+                    break;
+                case 4:
+                    workoutSummary();
+                    break;
+                case 5:
+                    weeklyReport();
+                    break;
+                case 6:
+                    rangeStepTotal();
+                    break;
+                case 7:
+                    findWorkoutPair();
+                    break;
+                case 8:
+                    bestSevenDayTotal();
+                    break;
+                case 9:
+                    searchDay();
+                    break;
+                case 10:
+                    rankDays();
+                    break;
+                case 11:
+                    findCombinations();
+                    break;
+                case 12:
+                    countCombinations();
+                    break;
+                case 13:
+                    undoLastEntry();
+                    break;
+                case 14:
+                    System.out.println("Thank you for using StepUp!");
+                    break;
+                default:
+                    System.out.println("Invalid choice. Try again.");
+            }
+        } while (choice != 14);
+    }
+    // 1. Log daily activity
+    static void logActivity() {
+        System.out.println("\nSelect a day:");
+        for (int i = 0; i < 7; i++) {
+            System.out.println((i + 1) + ". " + days[i]);
+        }
+        System.out.print("Enter day number: ");
+        int day = sc.nextInt() - 1;
+        if (day < 0 || day >= 7) {
+            System.out.println("Invalid day!");
+            return;
+        }
+        // Save old values for undo
+        history.push(new int[]{
+            day, steps[day], water[day], sleep[day]
+        });
+        System.out.print("Enter steps: ");
+        steps[day] = sc.nextInt();
+        System.out.print("Enter water intake in glasses: ");
+        water[day] = sc.nextInt();
+        System.out.print("Enter sleep hours: ");
+        sleep[day] = sc.nextInt();
+        updatePrefix();
+        System.out.println("Activity recorded successfully!");
+        if (steps[day] >= goal) {
+            System.out.println("Congratulations! Daily goal achieved.");
+        } else {
+            System.out.println("Keep going towards your daily goal!");
+        }
+    }
+    // 2. Weekly dashboard
+    static void displayDashboard() {
+        System.out.println("\n------- WEEKLY DASHBOARD -------");
+        for (int i = 0; i < 7; i++) {
+            System.out.println("\nDay: " + days[i]);
+            System.out.println("Steps: " + steps[i]);
+            System.out.println("Water: " + water[i] + " glasses");
+            System.out.println("Sleep: " + sleep[i] + " hours");
+            if (steps[i] >= goal) {
+                System.out.println("Goal: Achieved");
+            } else {
+                System.out.println("Goal: Not achieved");
+            }
+        }
+    }
+    // 3. Add workout
+    static void addWorkout() {
+        if (workoutCount == 50) {
+            System.out.println("Workout storage is full!");
+            return;
+        }
+        sc.nextLine();
+        System.out.print("Enter workout type: ");
+        workoutTypes[workoutCount] = sc.nextLine();
+        System.out.print("Enter calories burned: ");
+        workoutCalories[workoutCount] = sc.nextInt();
+        if (workoutCalories[workoutCount] < 0) {
+            System.out.println("Calories cannot be negative.");
+            return;
+        }
+        workoutCount++;
+        System.out.println("Workout added successfully!");
+    }
+    // 4. HashMap: Count workouts by type
+    static void workoutSummary() {
+        HashMap<String, Integer> count = new HashMap<>();
+        for (int i = 0; i < workoutCount; i++) {
+            String type = workoutTypes[i];
+            if (count.containsKey(type)) {
+                count.put(type, count.get(type) + 1);
+            } else {
+                count.put(type, 1);
+            }
+        }
+        System.out.println("\n------- WORKOUT SUMMARY -------");
+        if (count.isEmpty()) {
+            System.out.println("No workouts recorded.");
+        } else {
+            for (String type : count.keySet()) {
+                System.out.println(type + " : " + count.get(type));
+            }
+        }
+    }
+    // 5. Recursive weekly report
+    static void weeklyReport() {
+        int total = recursiveTotal(steps, 0);
+        int goalDays = 0;
+        for (int i = 0; i < 7; i++) {
+            if (steps[i] >= goal) {
+                goalDays++;
+            }
+        }
+        System.out.println("\n------- WEEKLY REPORT -------");
+        System.out.println("Total steps: " + total);
+        System.out.println("Daily goal: " + goal);
+        System.out.println("Days goal achieved: " + goalDays);
+        System.out.println("Total workouts: " + workoutCount);
+        System.out.println("Average daily steps: " + (total / 7.0));
+    }
+    // Module II: Recursion on arrays
+    static int recursiveTotal(int[] arr, int index) {
+        // Base case
+        if (index == arr.length) {
+            return 0;
+        }
+        // Recursive case
+        return arr[index] + recursiveTotal(arr, index + 1);
+    }
+    // 6. Prefix sum
+    static void updatePrefix() {
+        prefix[0] = 0;
+        for (int i = 0; i < 7; i++) {
+            prefix[i + 1] = prefix[i] + steps[i];
+        }
+    }
+    static void rangeStepTotal() {
+        System.out.print("Enter starting day number (1-7): ");
+        int start = sc.nextInt();
+        System.out.print("Enter ending day number (1-7): ");
+        int end = sc.nextInt();
+        if (start < 1 || end > 7 || start > end) {
+            System.out.println("Invalid day range!");
+            return;
+        }
+        updatePrefix();
+        int total = prefix[end] - prefix[start - 1];
+        System.out.println("Total steps from " + days[start - 1]
+                + " to " + days[end - 1] + " = " + total);
+    }
+    // 7. Two-pointer: Find two workouts for calorie target
+    static void findWorkoutPair() {
+        if (workoutCount < 2) {
+            System.out.println("Add at least two workouts first.");
+            return;
+        }
+        System.out.print("Enter calorie target: ");
+        int target = sc.nextInt();
+        int[] calories = Arrays.copyOf(workoutCalories, workoutCount);
+        Arrays.sort(calories);
+        int left = 0;
+        int right = calories.length - 1;
+        boolean found = false;
+        while (left < right) {
+            int sum = calories[left] + calories[right];
+            if (sum == target) {
+                System.out.println("Workout calorie pair: "
+                        + calories[left] + " + " + calories[right]);
+                found = true;
+                break;
+            } else if (sum < target) {
+                left++;
+            } else {
+                right--;
+            }
+        }
+        if (!found) {
+            System.out.println("No pair found for this target.");
+        }
+    }
+    // 8. Sliding window: Best 7-day total
+    // Takes 14 days and checks every consecutive 7-day period
+    static void bestSevenDayTotal() {
+        int[] twoWeeks = new int[14];
+        System.out.println("Enter steps for 14 days:");
+        for (int i = 0; i < 14; i++) {
+            System.out.print("Day " + (i + 1) + ": ");
+            twoWeeks[i] = sc.nextInt();
+        }
+        // First 7-day window
+        int windowSum = 0;
+        for (int i = 0; i < 7; i++) {
+            windowSum += twoWeeks[i];
+        }
+        int bestTotal = windowSum;
+        int bestStart = 0;
+        // Slide the window
+        for (int i = 7; i < 14; i++) {
+            windowSum = windowSum - twoWeeks[i - 7] + twoWeeks[i];
+            if (windowSum > bestTotal) {
+                bestTotal = windowSum;
+                bestStart = i - 6;
+            }
+        }
+        System.out.println("Best 7-day step total: " + bestTotal);
+        System.out.println("Period: Day " + (bestStart + 1)
+                + " to Day " + (bestStart + 7));
+    }
+    // 9. Linear search and binary search
+    static void searchDay() {
+        sc.nextLine();
+        System.out.print("Enter day name: ");
+        String search = sc.nextLine();
+        // Linear search
+        int position = -1;
+        for (int i = 0; i < 7; i++) {
+            if (days[i].equalsIgnoreCase(search)) {
+                position = i;
+                break;
+            }
+        }
+        if (position == -1) {
+            System.out.println("Day not found using linear search.");
+        } else {
+            System.out.println("Linear search: " + days[position]
+                    + " has " + steps[position] + " steps.");
+        }
+        // Binary search on alphabetically sorted day names
+        String[] sortedDays = {
+            "Friday", "Monday", "Saturday", "Sunday",
+            "Thursday", "Tuesday", "Wednesday"
+        };
+        int low = 0;
+        int high = sortedDays.length - 1;
+        int result = -1;
+        while (low <= high) {
+            int mid = (low + high) / 2;
+            int compare = sortedDays[mid].compareToIgnoreCase(search);
+            if (compare == 0) {
+                result = mid;
+                break;
+            } else if (compare < 0) {
+                low = mid + 1;
+            } else {
+                high = mid - 1;
+            }
+        }
+        if (result == -1) {
+            System.out.println("Binary search: Day not found.");
+        } else {
+            int dayIndex = getDayIndex(sortedDays[result]);
+            System.out.println("Binary search: " + sortedDays[result]
+                    + " has " + steps[dayIndex] + " steps.");
+        }
+    }
+    static int getDayIndex(String name) {
+        for (int i = 0; i < 7; i++) {
+            if (days[i].equalsIgnoreCase(name)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+    // 10. Merge sort: Rank days by steps
+    static void rankDays() {
+        int[] order = new int[7];
+        for (int i = 0; i < 7; i++) {
+            order[i] = i;
+        }
+        mergeSort(order, 0, 6);
+        System.out.println("\n------- DAYS RANKED BY STEPS -------");
+        for (int i = 6; i >= 0; i--) {
+            int dayIndex = order[i];
+            System.out.println(days[dayIndex] + " : " + steps[dayIndex]);
+        }
+    }
+    static void mergeSort(int[] arr, int left, int right) {
+        if (left < right) {
+            int mid = (left + right) / 2;
+            mergeSort(arr, left, mid);
+            mergeSort(arr, mid + 1, right);
+            merge(arr, left, mid, right);
+        }
+    }
+    static void merge(int[] arr, int left, int mid, int right) {
+        int n1 = mid - left + 1;
+        int n2 = right - mid;
+        int[] a = new int[n1];
+        int[] b = new int[n2];
+        for (int i = 0; i < n1; i++) {
+            a[i] = arr[left + i];
+        }
+        for (int j = 0; j < n2; j++) {
+            b[j] = arr[mid + 1 + j];
+        }
+        int i = 0;
+        int j = 0;
+        int k = left;
+
+        while (i < n1 && j < n2) {
+            if (steps[a[i]] <= steps[b[j]]) {
+                arr[k] = a[i];
+                i++;
+            } else {
+                arr[k] = b[j];
+                j++;
+            }
+            k++;
+        }
+        while (i < n1) {
+            arr[k] = a[i];
+            i++;
+            k++;
+        }
+        while (j < n2) {
+            arr[k] = b[j];
+            j++;
+            k++;
+        }
+    }
+    // 11. Backtracking: Find workout combinations
+    static void findCombinations() {
+        if (workoutCount == 0) {
+            System.out.println("Add workouts first.");
+            return;
+        }
+        System.out.print("Enter calorie target: ");
+        int target = sc.nextInt();
+        if (target < 0) {
+            System.out.println("Target cannot be negative.");
+            return;
+        }
+        System.out.println("Workout combinations:");
+        backtrack(0, target, "");
+    }
+    static void backtrack(int index, int remaining, String selected) {
+        // Base case: Target reached
+        if (remaining == 0) {
+            System.out.println(selected);
+            return;
+        }
+        // Base case: No more workouts or target exceeded
+        if (index == workoutCount || remaining < 0) {
+            return;
+        }
+        // Choose current workout
+        backtrack(index + 1,
+                remaining - workoutCalories[index],
+                selected + workoutTypes[index] + " ");
+        // Skip current workout
+        backtrack(index + 1, remaining, selected);
+    }
+    // 12. Memoisation: Count workout combinations
+    static void countCombinations() {
+        if (workoutCount == 0) {
+            System.out.println("Add workouts first.");
+            return;
+        }
+        System.out.print("Enter calorie target: ");
+        int target = sc.nextInt();
+        if (target < 0) {
+            System.out.println("Target cannot be negative.");
+            return;
+        }
+        int[][] memo = new int[workoutCount + 1][target + 1];
+        for (int i = 0; i <= workoutCount; i++) {
+            Arrays.fill(memo[i], -1);
+        }
+        int ways = memoCount(0, target, memo);
+        System.out.println("Number of combinations: " + ways);
+    }
+    static int memoCount(int index, int remaining, int[][] memo) {
+        // Base cases
+        if (remaining == 0) {
+            return 1;
+        }
+        if (index == workoutCount || remaining < 0) {
+            return 0;
+        }
+        // Return saved result
+        if (memo[index][remaining] != -1) {
+            return memo[index][remaining];
+        }
+        // Include current workout
+        int include = memoCount(index + 1,
+                remaining - workoutCalories[index], memo);
+        // Exclude current workout
+        int exclude = memoCount(index + 1, remaining, memo);
+        memo[index][remaining] = include + exclude;
+        return memo[index][remaining];
+    }
+    // 13. Stack: Undo last daily entry
+    static void undoLastEntry() {
+        if (history.isEmpty()) {
+            System.out.println("No daily entry available to undo.");
+            return;
+        }
+        int[] old = history.pop();
+        int day = old[0];
+        steps[day] = old[1];
+        water[day] = old[2];
+        sleep[day] = old[3];
+        updatePrefix();
+        System.out.println("Last daily entry undone for " + days[day]);
+    }
+}
